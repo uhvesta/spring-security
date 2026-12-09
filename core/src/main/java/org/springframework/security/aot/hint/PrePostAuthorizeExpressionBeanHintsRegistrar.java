@@ -27,6 +27,8 @@ import org.springframework.aot.hint.MemberCategory;
 import org.springframework.aot.hint.RuntimeHints;
 import org.springframework.aot.hint.TypeReference;
 import org.springframework.beans.factory.config.ConfigurableListableBeanFactory;
+import org.springframework.core.annotation.MergedAnnotations;
+import org.springframework.core.annotation.RepeatableContainers;
 import org.springframework.expression.spel.SpelNode;
 import org.springframework.expression.spel.ast.BeanReference;
 import org.springframework.expression.spel.standard.SpelExpression;
@@ -117,6 +119,14 @@ public final class PrePostAuthorizeExpressionBeanHintsRegistrar implements Secur
 		}
 		this.visitedClasses.add(clazz);
 		Set<String> expressions = new HashSet<>();
+		MergedAnnotations typeAnnotations = MergedAnnotations.from(clazz, MergedAnnotations.SearchStrategy.TYPE_HIERARCHY,
+				RepeatableContainers.none());
+		typeAnnotations.stream(PreAuthorize.class)
+			.map((annotation) -> annotation.synthesize().value())
+			.forEach(expressions::add);
+		typeAnnotations.stream(PostAuthorize.class)
+			.map((annotation) -> annotation.synthesize().value())
+			.forEach(expressions::add);
 		for (Method method : clazz.getDeclaredMethods()) {
 			PreAuthorize preAuthorize = this.preAuthorizeScanner.scan(method, clazz);
 			PostAuthorize postAuthorize = this.postAuthorizeScanner.scan(method, clazz);
